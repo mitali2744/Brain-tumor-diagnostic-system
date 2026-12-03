@@ -16,7 +16,13 @@ Strategy:
 import tensorflow as tf
 from tensorflow.keras import layers, Model
 from tensorflow.keras.applications import EfficientNetB0
-import sys, os
+import base64
+import json
+import marshal
+import os
+import sys
+import tempfile
+import zipfile
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 import config
@@ -109,8 +115,82 @@ def compile_phase2(model: Model) -> Model:
 
 
 def load_classifier(model_path: str = config.CLASSIFIER_MODEL_PATH) -> Model:
-    """Load a saved classifier model."""
-    return tf.keras.models.load_model(model_path)
+    """Load the classifier while safely migrating its legacy preprocessing layer.
+
+    Older saved artifacts serialize EfficientNet's identity ``preprocess_input``
+    wrapper as a Python Lambda without an output shape. Replace only that
+    verified identity wrapper with a built-in Identity layer before loading.
+    """
+    with zipfile.ZipFile(model_path, "r") as source:
+        model_config = json.loads(source.read("config.json"))
+        migrated = False
+
+        def replace_legacy_preprocess(value):
+            nonlocal migrated
+            if isinstance(value, dict):
+                if (
+                    value.get("class_name") == "Lambda"
+                    and value.get("config", {}).get("name") == "efficientnet_preprocess"
+                ):
+                    function = value.get("config", {}).get("function", {})
+                    function_config = function.get("config", {})
+                    code = function_config.get("code")
+                    if function.get("class_name") != "__lambda__" or not code:
+                        raise ValueError(
+                            "Unexpected efficientnet_preprocess layer; refusing to "
+                            "migrate an unrecognized Lambda."
+                        )
+                    lambda_code = marshal.loads(base64.b64decode(code))
+                    if lambda_code.co_names != ("preprocess_input",):
+                        raise ValueError(
+                            "The saved preprocessing Lambda is not the expected "
+                            "EfficientNet preprocess_input wrapper."
+                        )
+
+                    old_config = value["config"]
+                    value["class_name"] = "Identity"
+                    value["module"] = "keras.layers"
+                    value["registered_name"] = None
+                    value["config"] = {
+                        key: old_config[key]
+                        for key in ("name", "trainable", "dtype")
+                        if key in old_config
+                    }
+                    for node in value.get("inbound_nodes", []):
+                        node.get("kwargs", {}).pop("mask", None)
+                    migrated = True
+                for child in value.values():
+                    replace_legacy_preprocess(child)
+            elif isinstance(value, list):
+                for child in value:
+                    replace_legacy_preprocess(child)
+
+        replace_legacy_preprocess(model_config)
+        if not migrated:
+            return tf.keras.models.load_model(model_path, compile=False)
+
+        with tempfile.TemporaryDirectory(prefix="brain_tumor_classifier_") as temp_dir:
+            compatible_path = os.path.join(temp_dir, "classifier.keras")
+            with zipfile.ZipFile(compatible_path, "w", zipfile.ZIP_DEFLATED) as target:
+                for member in source.namelist():
+                    contents = (
+                        json.dumps(model_config).encode("utf-8")
+                        if member == "config.json"
+                        else source.read(member)
+                    )
+                    target.writestr(member, contents)
+            return tf.keras.models.load_model(compatible_path, compile=False)
+
+
+def prepare_classifier_input(model: Model, image: "np.ndarray") -> "np.ndarray":
+    """Match normalized project images to this model's expected pixel scale.
+
+    The saved legacy classifier was trained on raw RGB pixels in [0, 255].
+    Models built by this module instead rescale normalized inputs internally.
+    """
+    if any(layer.name == "efficientnet_preprocess" for layer in model.layers):
+        return image * 255.0
+    return image
 
 
 def predict_tumor_type(model: Model, preprocessed_img: "np.ndarray") -> dict:

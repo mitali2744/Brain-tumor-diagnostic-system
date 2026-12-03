@@ -26,7 +26,7 @@ from sklearn.metrics import (
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import config
-from src.classification.efficientnet_model import load_classifier
+from src.classification.efficientnet_model import load_classifier, prepare_classifier_input
 from src.classification.dataset import build_classification_generators
 from src.segmentation.unet import load_unet
 from src.segmentation.dataset import build_segmentation_generators
@@ -58,6 +58,7 @@ def evaluate_classifier():
     # Collect predictions
     all_preds, all_labels = [], []
     for images, labels in test_gen:
+        images = prepare_classifier_input(model, images)
         preds = model.predict(images, verbose=0)
         all_preds.extend(np.argmax(preds, axis=1))
         all_labels.extend(labels)

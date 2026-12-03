@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Home — BrainScan AI{% endblock %}
+
+{% block extra_head %}
+<style>
+  .dashboard-wrap { max-width: 1360px; margin: 0 auto; }
+  .dashboard-topline { color: #91abc8; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .dashboard-title { color: #f4f8ff; font-size: clamp(1.8rem, 3vw, 2.65rem); font-weight: 750; letter-spacing: -.045em; }
+  .dashboard-subtitle { max-width: 650px; color: #a9bfd8; }
+  .status-pill { display: inline-flex; align-items: center; gap: .5rem; padding: .48rem .8rem; border: 1px solid rgba(52,211,153,.25); border-radius: 999px; color: #8df0c2; background: rgba(52,211,153,.08); font-size: .8rem; font-weight: 650; }
+  .status-pill.offline { color: #ffd37c; background: rgba(251,191,36,.08); border-color: rgba(251,191,36,.22); }
+  .status-dot { width: .48rem; height: .48rem; border-radius: 50%; background: currentColor; box-shadow: 0 0 12px currentColor; }
+  .welcome-panel { position: relative; overflow: hidden; padding: clamp(1.5rem, 4vw, 2.5rem); border: 1px solid rgba(132,173,231,.2); border-radius: 25px; background: radial-gradient(ellipse at 88% 18%, rgba(29,226,212,.18), transparent 32%), linear-gradient(120deg, rgba(21,48,91,.96), rgba(12,25,44,.96) 66%, rgba(10,36,53,.95)); box-shadow: 0 24px 55px rgba(2,8,18,.38), inset 0 1px rgba(255,255,255,.06); }
+  .welcome-panel::after { content: ""; position: absolute; width: 310px; height: 310px; right: 4%; top: -210px; border-radius: 50%; border: 1px solid rgba(132,196,255,.16); box-shadow: 0 0 0 28px rgba(132,196,255,.025), 0 0 0 58px rgba(132,196,255,.02), 0 0 75px rgba(29,226,212,.12); pointer-events: none; }
+  .welcome-content { position: relative; z-index: 1; }
+  .dashboard-card { height: 100%; border: 1px solid rgba(148,163,184,.12); border-radius: 19px; background: linear-gradient(155deg, rgba(18,34,54,.94), rgba(9,19,33,.94)); box-shadow: 0 16px 38px rgba(2,8,18,.25), inset 0 1px rgba(255,255,255,.035); }
+  .dashboard-card:hover { transform: translateY(-3px); border-color: rgba(79,140,255,.35); box-shadow: 0 22px 42px rgba(3,9,20,.34); }
+  .metric-card { padding: 1.15rem 1.25rem; }
+  .metric-label { color: #95acc7; font-size: .75rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+  .metric-value { color: #f3f8ff; font-size: 1.8rem; font-weight: 750; letter-spacing: -.04em; line-height: 1.15; }
+  .metric-icon { display: inline-flex; width: 2.65rem; height: 2.65rem; align-items: center; justify-content: center; border: 1px solid rgba(101,165,255,.22); border-radius: 13px; color: #83bdff; background: rgba(79,140,255,.11); font-size: 1.15rem; }
+  .panel-heading { color: #f1f6ff; font-weight: 700; letter-spacing: -.01em; }
+  .panel-kicker { color: #8fa9c6; font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .scan-preview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
+  .scan-preview img { width: 100%; height: 125px; object-fit: cover; border-radius: 12px; background: #030a12; border: 1px solid rgba(148,163,184,.14); }
+  .preview-caption { color: #9bb2cc; font-size: .7rem; margin-top: .35rem; }
+  .empty-preview { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #9bb2cc; text-align: center; border: 1px dashed rgba(148,163,184,.2); border-radius: 15px; background: rgba(3,10,18,.3); }
+  .empty-preview i { font-size: 2rem; color: #5d9eea; margin-bottom: .6rem; }
+  .class-chip { display: inline-flex; align-items: center; padding: .3rem .62rem; border-radius: 999px; font-size: .75rem; font-weight: 700; color: #dceaff; background: rgba(79,140,255,.13); border: 1px solid rgba(79,140,255,.2); white-space: nowrap; }
+  .recent-thumb { width: 43px; height: 43px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); }
+  .confidence-track { width: 70px; height: 5px; overflow: hidden; border-radius: 999px; background: rgba(148,163,184,.16); }
+  .confidence-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4f8cff, #1de2d4); }
+  .workflow-step { display: flex; gap: .85rem; align-items: center; padding: .8rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .workflow-step:last-child { border-bottom: 0; padding-bottom: 0; }
+  .workflow-number { display: inline-flex; flex: 0 0 2rem; width: 2rem; height: 2rem; align-items: center; justify-content: center; border-radius: 10px; color: #9ecaff; background: rgba(79,140,255,.12); font-size: .78rem; font-weight: 750; }
+  .workflow-title { color: #e6f0fc; font-size: .88rem; font-weight: 650; }
+  .workflow-note { color: #91a9c4; font-size: .75rem; }
+  .disclaimer { color: #95abc4; font-size: .76rem; }
+  @media (max-width: 575.98px) {
+    .scan-preview img { height: 92px; }
+    .dashboard-table .hide-mobile { display: none; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrap">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <div class="dashboard-topline mb-2">BrainScan AI / Workspace</div>
+      <h1 class="dashboard-title mb-1">Diagnostic overview</h1>
+      <p class="dashboard-subtitle mb-0">Review your MRI analysis workspace, recent scans, and model outputs.</p>
+    </div>
+    <a href="{{ url_for('main.analyse') }}" class="btn btn-primary">
+      <i class="bi bi-plus-lg me-2"></i>Start new analysis
+    </a>
+  </div>
+
+  <section class="welcome-panel mb-4" aria-labelledby="welcomeTitle">
+    <div class="welcome-content row align-items-center g-4">
+      <div class="col-lg-8">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <span class="status-pill {% if not models_ready %}offline{% endif %}">
+            <span class="status-dot"></span>
+            {% if models_ready %}AI models ready{% else %}Models need setup{% endif %}
+          </span>
+          <span class="class-chip"><i class="bi bi-shield-check me-1"></i>Research workspace</span>
+        </div>
+        <h2 id="welcomeTitle" class="h3 fw-bold mb-2">Your MRI analysis, all in one place.</h2>
+        <p class="mb-4" style="max-width:620px;color:#bfd0e4;">Classify brain MRI scans, inspect segmentation masks, and review Grad-CAM visual explanations from one focused dashboard.</p>
+        <a href="{{ url_for('main.analyse') }}" class="btn btn-primary me-2 mb-2"><i class="bi bi-cloud-arrow-up me-2"></i>Upload an MRI</a>
+        <a href="{{ url_for('main.history') }}" class="btn btn-outline-primary mb-2"><i class="bi bi-clock-history me-2"></i>View scan history</a>
+      </div>
+      <div class="col-lg-4 d-none d-lg-flex justify-content-center">
+        <div style="width:170px;height:170px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,rgba(91,173,255,.28),rgba(17,48,82,.2) 55%,rgba(4,14,26,.4));border:1px solid rgba(164,211,255,.18);box-shadow:inset 0 0 35px rgba(83,166,255,.16),0 20px 50px rgba(0,0,0,.24);"><i class="bi bi-brain" style="font-size:5rem;color:#9bd9ff;text-shadow:0 0 30px rgba(79,180,255,.55);"></i></div>
+      </div>
+    </div>
+  </section>
+
+  {% if not models_ready %}
+  <div class="alert alert-warning mb-4" role="status"><i class="bi bi-exclamation-triangle-fill me-2"></i>The dashboard is available, but MRI analysis is disabled until both trained model files are installed.</div>
+  {% endif %}
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="dashboard-card metric-card"><div class="d-flex align-items-center justify-content-between mb-3"><span class="metric-label">Scans analyzed</span><span class="metric-icon"><i class="bi bi-images"></i></span></div><div class="metric-value">{{ total_scans }}</div><div class="small text-muted mt-2">Saved in this workspace</div></div></div>
+    <div class="col-6 col-xl-3"><div class="dashboard-card metric-card"><div class="d-flex align-items-center justify-content-between mb-3"><span class="metric-label">Latest result</span><span class="metric-icon"><i class="bi bi-activity"></i></span></div><div class="metric-value" style="font-size:1.35rem;">{{ latest_scan.predicted_label if latest_scan else 'No scans yet' }}</div><div class="small text-muted mt-2">{% if latest_scan %}Most recent classification{% else %}Upload an MRI to begin{% endif %}</div></div></div>
+    <div class="col-6 col-xl-3"><div class="dashboard-card metric-card"><div class="d-flex align-items-center justify-content-between mb-3"><span class="metric-label">Latest confidence</span><span class="metric-icon"><i class="bi bi-bullseye"></i></span></div><div class="metric-value">{% if latest_scan and latest_scan.confidence is not none %}{{ latest_scan.confidence | round(1) }}%{% else %}—{% endif %}</div><div class="small text-muted mt-2">Model score for the latest scan</div></div></div>
+    <div class="col-6 col-xl-3"><div class="dashboard-card metric-card"><div class="d-flex align-items-center justify-content-between mb-3"><span class="metric-label">Analysis pipeline</span><span class="metric-icon"><i class="bi bi-cpu"></i></span></div><div class="metric-value" style="font-size:1.35rem;">EfficientNet + U-Net</div><div class="small text-muted mt-2">Classification and segmentation</div></div></div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-xl-8">
+      <section class="dashboard-card h-100 p-3 p-lg-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"><div><div class="panel-kicker">Imaging workspace</div><h2 class="panel-heading h5 mb-0">Latest MRI overview</h2></div>{% if latest_scan %}<a href="{{ url_for('main.result', scan_id=latest_scan.id) }}" class="btn btn-sm btn-outline-primary">Open full report <i class="bi bi-arrow-up-right ms-1"></i></a>{% endif %}</div>
+        {% if latest_scan %}
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><span class="class-chip"><i class="bi bi-file-medical me-1"></i>{{ latest_scan.original_filename }}</span><span class="small text-muted">{{ latest_scan.created_at.strftime('%d %b %Y · %H:%M') }}</span></div>
+        <div class="scan-preview">
+          <div><img src="{{ url_for('static', filename=latest_scan.upload_path) }}" alt="Latest original MRI scan" loading="lazy"><div class="preview-caption">Original MRI</div></div>
+          <div>{% if latest_scan.segmentation_path %}<img src="{{ url_for('static', filename=latest_scan.segmentation_path) }}" alt="Latest U-Net segmentation" loading="lazy">{% else %}<div class="empty-preview" style="min-height:125px"><i class="bi bi-bounding-box"></i><span class="small">Segmentation unavailable</span></div>{% endif %}<div class="preview-caption">U-Net segmentation</div></div>
+          <div>{% if latest_scan.gradcam_path %}<img src="{{ url_for('static', filename=latest_scan.gradcam_path) }}" alt="Latest Grad-CAM explanation" loading="lazy">{% else %}<div class="empty-preview" style="min-height:125px"><i class="bi bi-brightness-high"></i><span class="small">Heatmap unavailable</span></div>{% endif %}<div class="preview-caption">Grad-CAM explanation</div></div>
+        </div>
+        {% else %}
+        <div class="empty-preview p-4"><i class="bi bi-image-alt"></i><h3 class="h6 text-light mb-1">Your imaging workspace is ready</h3><p class="small mb-3">After your first scan, the original MRI, segmentation, and explainability preview will appear here.</p><a href="{{ url_for('main.analyse') }}" class="btn btn-sm btn-primary"><i class="bi bi-upload me-1"></i>Upload first MRI</a></div>
+        {% endif %}
+      </section>
+    </div>
+    <div class="col-xl-4">
+      <section class="dashboard-card h-100 p-3 p-lg-4"><div class="panel-kicker">How it works</div><h2 class="panel-heading h5 mb-2">Analysis pipeline</h2><p class="small text-muted mb-2">Each uploaded scan moves through these stages.</p>
+        <div class="workflow-step"><span class="workflow-number">01</span><div><div class="workflow-title">Preprocessing</div><div class="workflow-note">Image normalization and resizing</div></div></div>
+        <div class="workflow-step"><span class="workflow-number">02</span><div><div class="workflow-title">Tumor segmentation</div><div class="workflow-note">U-Net pixel-level mask</div></div></div>
+        <div class="workflow-step"><span class="workflow-number">03</span><div><div class="workflow-title">Classification</div><div class="workflow-note">Four-class EfficientNet model</div></div></div>
+        <div class="workflow-step"><span class="workflow-number">04</span><div><div class="workflow-title">Visual explanation</div><div class="workflow-note">Grad-CAM model heatmap</div></div></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="dashboard-card p-3 p-lg-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"><div><div class="panel-kicker">Workspace activity</div><h2 class="panel-heading h5 mb-0">Recent scans</h2></div><a href="{{ url_for('main.history') }}" class="btn btn-sm btn-outline-primary">View all history <i class="bi bi-arrow-right ms-1"></i></a></div>
+    {% if recent_scans %}
+    <div class="table-responsive"><table class="table table-hover align-middle dashboard-table mb-0"><thead><tr><th>Scan</th><th>Classification</th><th class="hide-mobile">Confidence</th><th class="hide-mobile">Date</th><th class="text-end">Report</th></tr></thead><tbody>
+      {% for scan in recent_scans %}<tr>
+        <td><div class="d-flex align-items-center gap-2"><img class="recent-thumb" src="{{ url_for('static', filename=scan.upload_path) }}" alt="MRI thumbnail" loading="lazy"><div><div class="fw-semibold text-light">{{ scan.original_filename }}</div><div class="small text-muted">Scan #{{ scan.id }}</div></div></div></td>
+        <td><span class="class-chip">{{ scan.predicted_label or 'Pending' }}</span></td>
+        <td class="hide-mobile"><div class="d-flex align-items-center gap-2"><div class="confidence-track"><span style="width:{{ scan.confidence or 0 }}%"></span></div><span class="small text-muted">{% if scan.confidence is not none %}{{ scan.confidence | round(1) }}%{% else %}—{% endif %}</span></div></td>
+        <td class="hide-mobile small text-muted">{{ scan.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+        <td class="text-end"><a href="{{ url_for('main.result', scan_id=scan.id) }}" class="btn btn-sm btn-outline-primary" aria-label="Open scan report"><i class="bi bi-arrow-up-right"></i></a></td>
+      </tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}
+    <div class="text-center py-4"><i class="bi bi-folder2-open" style="font-size:2rem;color:#6e9aca"></i><p class="small text-muted mt-2 mb-0">No scans yet. Start an analysis to populate your workspace.</p></div>
+    {% endif %}
+  </section>
+  <p class="disclaimer mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>For research and educational use only. AI outputs are not a medical diagnosis and should be reviewed by a qualified clinician.</p>
+</div>
+{% endblock %}

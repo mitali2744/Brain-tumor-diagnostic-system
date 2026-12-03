@@ -14,74 +14,180 @@
 
   <style>
     :root {
-      --primary:   #2563eb;
-      --secondary: #1e40af;
-      --accent:    #06b6d4;
-      --danger:    #dc2626;
-      --success:   #16a34a;
-      --warning:   #d97706;
-      --bg:        #f1f5f9;
-      --card-bg:   #ffffff;
-      --text:      #1e293b;
-      --muted:     #64748b;
+      --primary:   #4f8cff;
+      --secondary: #193b8d;
+      --accent:    #1de2d4;
+      --danger:    #ff5d7a;
+      --success:   #34d399;
+      --warning:   #fbbf24;
+      --bg:        #06121f;
+      --bg-2:      #0d1b2a;
+      --panel:     rgba(11, 23, 37, 0.72);
+      --panel-strong: rgba(15, 30, 48, 0.9);
+      --card-bg:   rgba(18, 33, 52, 0.76);
+      --text:      #eaf3ff;
+      --muted:     #9cb8d6;
+      --line:      rgba(148, 163, 184, 0.2);
+      --shadow-soft: 0 20px 50px rgba(5, 9, 18, 0.45);
+      --shadow-strong: 0 28px 65px rgba(17, 93, 255, 0.35);
     }
 
     * { font-family: 'Inter', sans-serif; }
-    body { background: var(--bg); color: var(--text); }
-
-    /* ── Navbar ── */
-    .navbar {
-      background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
-      box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+    html { scroll-behavior: smooth; }
+    body {
+      background:
+        radial-gradient(circle at top left, rgba(79,140,255,0.35), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(29,226,212,0.18), transparent 28%),
+        linear-gradient(135deg, var(--bg) 0%, #0c1627 28%, var(--bg-2) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      letter-spacing: 0.01em;
     }
-    .navbar-brand { font-weight: 700; font-size: 1.15rem; letter-spacing: 0.02em; }
-    .nav-link { color: rgba(255,255,255,0.85) !important; font-weight: 500; }
-    .nav-link:hover, .nav-link.active { color: #fff !important; }
 
-    /* ── Cards ── */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(rgba(148,163,184,0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(148,163,184,0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+    }
+
+    .navbar {
+      background: rgba(8, 17, 31, 0.7);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 8px 24px rgba(2, 4, 10, 0.28);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .navbar-brand {
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      color: #f8fbff !important;
+    }
+    .navbar-brand .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      margin-right: 0.55rem;
+      border-radius: 10px;
+      color: #dff8ff;
+      background: linear-gradient(145deg, rgba(79,140,255,0.9), rgba(29,226,212,0.62));
+      box-shadow: 0 7px 18px rgba(29,145,255,0.28);
+    }
+    .nav-link {
+      color: rgba(255,255,255,0.8) !important;
+      font-weight: 600;
+      border-radius: 10px;
+      transition: all 0.2s ease;
+    }
+    .navbar-nav { gap: 0.25rem; }
+    .navbar .nav-link { padding: 0.6rem 0.85rem !important; }
+    .nav-link:hover, .nav-link.active {
+      color: #ffffff !important;
+      text-shadow: 0 0 10px rgba(29,226,212,0.6);
+      background: rgba(79,140,255,0.12);
+    }
+
     .card {
-      border: none;
-      border-radius: 12px;
-      box-shadow: 0 2px 16px rgba(0,0,0,0.07);
-      background: var(--card-bg);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(18, 35, 54, 0.9), rgba(10, 18, 32, 0.88));
+      box-shadow: var(--shadow-soft);
+      transform: translateY(-2px);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-strong);
+      border-color: rgba(79,140,255,0.55);
     }
     .card-header {
-      border-radius: 12px 12px 0 0 !important;
-      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border-radius: 20px 20px 0 0 !important;
+      background: linear-gradient(135deg, rgba(79,140,255,0.22), rgba(29,226,212,0.12));
+      border-bottom: 1px solid rgba(255,255,255,0.08);
       color: #fff;
-      font-weight: 600;
+      font-weight: 700;
+      letter-spacing: 0.04em;
       padding: 1rem 1.25rem;
     }
 
-    /* ── Buttons ── */
-    .btn-primary { background: var(--primary); border-color: var(--primary); }
-    .btn-primary:hover { background: var(--secondary); border-color: var(--secondary); }
-
-    /* ── Badges ── */
-    .badge-glioma     { background-color: #dc2626; }
-    .badge-meningioma { background-color: #d97706; }
-    .badge-notumor    { background-color: #16a34a; }
-    .badge-pituitary  { background-color: #7c3aed; }
-
-    /* ── Footer ── */
-    footer {
-      background: #1e293b;
-      color: rgba(255,255,255,0.7);
-      font-size: 0.85rem;
-      padding: 1.25rem 0;
-      margin-top: 3rem;
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #6aa8ff);
+      border: none;
+      box-shadow: 0 10px 20px rgba(79,140,255,0.35);
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 0.8rem 1.2rem;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #5f9dff, #3d82ff);
+      transform: translateY(-2px);
+      box-shadow: 0 16px 26px rgba(79,140,255,0.4);
+    }
+    .btn-outline-primary {
+      color: #cfe4ff;
+      border-color: rgba(79,140,255,0.5);
+      background: rgba(79,140,255,0.08);
+    }
+    .btn-outline-primary:hover {
+      background: rgba(79,140,255,0.18);
+      border-color: rgba(79,140,255,0.8);
+      color: #fff;
     }
 
-    /* ── Image viewer ── */
+    .badge-glioma     { background: linear-gradient(135deg, #ff5d7a, #ff7d66); }
+    .badge-meningioma { background: linear-gradient(135deg, #fbbf24, #f59e0b); }
+    .badge-notumor    { background: linear-gradient(135deg, #34d399, #22c55e); }
+    .badge-pituitary  { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+
+    footer {
+      background: rgba(5, 13, 23, 0.7);
+      border-top: 1px solid rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.7);
+      font-size: 0.85rem;
+      padding: 1.5rem 0;
+      margin-top: 3rem;
+      backdrop-filter: blur(10px);
+    }
+
     .result-img {
-      border-radius: 8px;
-      border: 2px solid #e2e8f0;
-      transition: transform 0.2s;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 15px 30px rgba(15, 23, 42, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
     .result-img:hover { transform: scale(1.02); }
 
-    /* ── Alert flash ── */
-    .alert { border-radius: 10px; }
+    .alert {
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.18);
+    }
+    .text-muted { color: #a9bfd8 !important; }
+    .table { --bs-table-color: var(--text); --bs-table-bg: transparent; --bs-table-border-color: rgba(255,255,255,0.08); }
+    .table > :not(caption) > * > * { background-color: transparent; }
+    .table-hover > tbody > tr:hover > * { color: #fff; background-color: rgba(79,140,255,0.08); }
+    .form-control, .form-select { color: var(--text); background-color: rgba(7,16,29,0.78); border-color: var(--line); }
+    .form-control:focus, .form-select:focus { color: #fff; background-color: rgba(7,16,29,0.92); border-color: var(--primary); box-shadow: 0 0 0 .2rem rgba(79,140,255,.16); }
+    .pagination { --bs-pagination-bg: rgba(15,30,48,.9); --bs-pagination-color: #dceafc; --bs-pagination-border-color: var(--line); --bs-pagination-hover-bg: rgba(79,140,255,.2); --bs-pagination-hover-color: #fff; --bs-pagination-hover-border-color: rgba(79,140,255,.45); --bs-pagination-active-bg: var(--primary); --bs-pagination-active-border-color: var(--primary); }
+    @media (max-width: 991.98px) {
+      .navbar-collapse { padding: 0.75rem 0 0.35rem; }
+      .navbar-nav { gap: 0.15rem; }
+    }
   </style>
 
   {% block extra_head %}{% endblock %}
@@ -92,7 +198,7 @@
 <nav class="navbar navbar-expand-lg navbar-dark">
   <div class="container">
     <a class="navbar-brand" href="{{ url_for('main.index') }}">
-      <i class="bi bi-activity me-2"></i>BrainScan AI
+      <span class="brand-mark"><i class="bi bi-activity"></i></span>BrainScan AI
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
       <span class="navbar-toggler-icon"></span>
@@ -101,7 +207,11 @@
       <ul class="navbar-nav ms-auto">
         <li class="nav-item">
           <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}"
-             href="{{ url_for('main.index') }}"><i class="bi bi-upload me-1"></i>Analyse</a>
+             href="{{ url_for('main.index') }}"><i class="bi bi-grid-1x2 me-1"></i>Home</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.endpoint == 'main.analyse' %}active{% endif %}"
+             href="{{ url_for('main.analyse') }}#upload"><i class="bi bi-plus-square me-1"></i>Analyse</a>
         </li>
         <li class="nav-item">
           <a class="nav-link {% if request.endpoint == 'main.history' %}active{% endif %}"

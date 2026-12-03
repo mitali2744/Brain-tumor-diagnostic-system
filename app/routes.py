@@ -38,10 +38,21 @@ def allowed_file(filename: str) -> bool:
     )
 
 
-# ─── Home / Upload ────────────────────────────────────────────────────────────
+# ─── Home / Landing Page ──────────────────────────────────────────────────────
 
 @bp.route("/", methods=["GET"])
 def index():
+    models_ready = (
+        os.path.exists(config.CLASSIFIER_MODEL_PATH)
+        and os.path.exists(config.SEGMENTATION_MODEL_PATH)
+    )
+    return render_template("index.html", models_ready=models_ready)
+
+
+# ─── MRI Upload / Analyse ─────────────────────────────────────────────────────
+
+@bp.route("/analyse", methods=["GET"])
+def analyse():
     models_ready = (
         os.path.exists(config.CLASSIFIER_MODEL_PATH)
         and os.path.exists(config.SEGMENTATION_MODEL_PATH)
@@ -55,17 +66,17 @@ def index():
 def predict():
     if "mri_file" not in request.files:
         flash("No file part in the request.", "danger")
-        return redirect(url_for("main.index"))
+        return redirect(url_for("main.analyse"))
 
     file = request.files["mri_file"]
 
     if file.filename == "":
         flash("Please select a file before uploading.", "warning")
-        return redirect(url_for("main.index"))
+        return redirect(url_for("main.analyse"))
 
     if not allowed_file(file.filename):
         flash("Invalid file type. Please upload a PNG, JPG, or JPEG image.", "danger")
-        return redirect(url_for("main.index"))
+        return redirect(url_for("main.analyse"))
 
     # Save uploaded file
     filename = secure_filename(file.filename)
@@ -82,11 +93,11 @@ def predict():
         result = run_pipeline(save_path, original_filename=file.filename)
     except FileNotFoundError as e:
         flash(str(e), "danger")
-        return redirect(url_for("main.index"))
+        return redirect(url_for("main.analyse"))
     except Exception as e:
         flash(f"An error occurred during analysis: {str(e)}", "danger")
         current_app.logger.exception("Pipeline error")
-        return redirect(url_for("main.index"))
+        return redirect(url_for("main.analyse"))
 
     # Save to database
     scan = ScanResult(

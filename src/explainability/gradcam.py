@@ -42,15 +42,24 @@ def get_gradcam_heatmap(
     Returns:
         heatmap: float32 array (224, 224), values in [0, 1]
     """
-    # Build a sub-model that outputs:
-    #   - feature maps from last conv layer
-    #   - final predictions
+    # Reconnect the top-level graph while collecting the requested feature
+    # tensor. This also supports older Keras artifacts where a nested backbone
+    # output cannot be combined directly with the saved model output tensor.
+    tensor = model.input
+    feature_maps = None
+    for layer in model.layers:
+        if isinstance(layer, tf.keras.layers.InputLayer):
+            continue
+        tensor = layer(tensor)
+        if layer.name == last_conv_layer_name:
+            feature_maps = tensor
+
+    if feature_maps is None:
+        raise ValueError(f"Grad-CAM layer not found in model: {last_conv_layer_name}")
+
     grad_model = tf.keras.models.Model(
         inputs=model.inputs,
-        outputs=[
-            model.get_layer(last_conv_layer_name).output,
-            model.output,
-        ],
+        outputs=[feature_maps, tensor],
     )
 
     img_batch = np.expand_dims(img_array, axis=0)  # (1, 224, 224, 3)
@@ -122,6 +131,8 @@ def generate_gradcam_visualization(
     model: tf.keras.Model,
     img_array: np.ndarray,
     pred_class_idx: int = None,
+    last_conv_layer_name: str = config.GRADCAM_LAYER,
+    display_image: np.ndarray = None,
     save_path: str = None,
 ) -> np.ndarray:
     """
@@ -136,8 +147,14 @@ def generate_gradcam_visualization(
     Returns:
         overlaid: uint8 RGB image with heatmap overlay (224, 224, 3)
     """
-    heatmap = get_gradcam_heatmap(model, img_array, pred_class_idx)
-    overlaid = overlay_heatmap_on_image(img_array, heatmap)
+    heatmap = get_gradcam_heatmap(
+        model,
+        img_array,
+        pred_class_idx,
+        last_conv_layer_name=last_conv_layer_name,
+    )
+    overlay_source = display_image if display_image is not None else img_array
+    overlaid = overlay_heatmap_on_image(overlay_source, heatmap)
 
     if save_path:
         # Save as BGR for OpenCV
@@ -154,8 +171,11 @@ def find_last_conv_layer(model: tf.keras.Model) -> str:
     for layer in reversed(model.layers):
         if isinstance(layer, tf.keras.layers.Conv2D):
             return layer.name
-        # Prefer a connected top-level spatial feature layer exposed by a
-        # nested application backbone (e.g. EfficientNet).
-        if len(layer.output.shape) == 4 and layer.name == config.GRADCAM_LAYER:
+        # Use a connected top-level spatial feature layer. Current models
+        # expose `gradcam_features`; older saved classifiers expose the
+        # EfficientNet backbone itself as a nested Functional layer.
+        if len(layer.output.shape) == 4 and (
+            layer.name == config.GRADCAM_LAYER or isinstance(layer, tf.keras.Model)
+        ):
             return layer.name
     raise ValueError("No Conv2D layer found in model.")
