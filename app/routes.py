@@ -1,4 +1,4 @@
-"""
+﻿"""
 Flask Routes
 -------------
 GET  /              → Home / upload page
@@ -26,7 +26,6 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import config
 from app.database.db import db, ScanResult
-from app.pipeline import run_pipeline
 
 bp = Blueprint("main", __name__)
 
@@ -88,7 +87,8 @@ def predict():
     save_path = os.path.join(config.UPLOAD_FOLDER, unique_filename)
     file.save(save_path)
 
-    # Run pipeline
+    # Run pipeline (lazy import so TF loads only when needed)
+    from app.pipeline import run_pipeline
     try:
         result = run_pipeline(save_path, original_filename=file.filename)
     except FileNotFoundError as e:
